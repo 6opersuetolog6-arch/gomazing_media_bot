@@ -1,7 +1,7 @@
 import aiosqlite
 from pathlib import Path
 from config import settings
-from database.migrations import migrate
+from .migrations import migrate
 
 class Database:
     def __init__(self, path=None): self.path = path or settings.database_path; self.conn = None
