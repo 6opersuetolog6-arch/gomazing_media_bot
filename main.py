@@ -12,15 +12,24 @@ class MediaBot(commands.Bot):
   intents=discord.Intents.default(); intents.members=True; intents.guilds=True
   super().__init__(command_prefix='!',intents=intents)
   self.settings=settings; self.week_key=week_key; self.db=None; self.audit=None; self.scheduler=None
+  self.tree.on_error = self.on_app_command_error
  async def setup_hook(self):
   self.db=await Database().connect(); self.audit=AuditService(self)
   for ext in EXTENSIONS:
-   try: await self.load_extension(f'cogs.{ext}')
-   except Exception: logging.exception('Не удалось загрузить модуль %s',ext)
+   await self.load_extension(f'cogs.{ext}')
   if settings.guild_id:
    guild=discord.Object(id=settings.guild_id); self.tree.copy_global_to(guild=guild); await self.tree.sync(guild=guild)
   else: await self.tree.sync()
   self.scheduler=TaskScheduler(self); self.scheduler.start()
+ async def on_app_command_error(self, interaction, error):
+  original = getattr(error, "original", error)
+  logging.exception("Ошибка slash-команды %s", getattr(getattr(interaction, "command", None), "qualified_name", "unknown"), exc_info=(type(original), original, original.__traceback__))
+  message = "Во время выполнения команды произошла ошибка. Ошибка записана в лог; проверьте настройки и повторите попытку."
+  try:
+   if interaction.response.is_done(): await interaction.followup.send(message, ephemeral=True)
+   else: await interaction.response.send_message(message, ephemeral=True)
+  except discord.HTTPException:
+   logging.exception("Не удалось отправить пользователю сообщение об ошибке команды")
  async def on_ready(self):
   logging.info('Бот подключён: %s (%s)',self.user,self.user.id)
   await self.audit.flush_pending()
@@ -34,7 +43,10 @@ class MediaBot(commands.Bot):
   audit=discord.utils.get(guild.categories,name='AUDIT SYSTEM')
   for name in ['заявки-логи','промокоды-логи','зарплаты-логи','наказания-логи','повышения-логи','действия-руководства','системные-логи']:
    if not discord.utils.get(guild.text_channels,name=name): await guild.create_text_channel(name,category=audit)
-  info=discord.utils.get(guild.text_channels,name='информация')
+  from services.channel_config import get_channel
+  info=await get_channel(self, guild, 'information')
+  if info is None:
+   info=discord.utils.get(guild.text_channels,name='информация')
   if not info:
    cat=discord.utils.get(guild.categories,name='ИНФОРМАЦИЯ'); info=await guild.create_text_channel('информация',category=cat)
   marker='GOMAZING_MEDIA_INFO_V1'
@@ -51,6 +63,7 @@ class MediaBot(commands.Bot):
 async def main():
  logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(name)s: %(message)s')
  if not settings.token or settings.token=='PUT_YOUR_BOT_TOKEN_HERE': raise RuntimeError('Укажите DISCORD_TOKEN в .env')
+ if settings.token.lower().startswith('bot '): raise RuntimeError('DISCORD_TOKEN должен содержать только токен бота, без префикса Bot.')
  bot=MediaBot()
  async with bot: await bot.start(settings.token)
 if __name__=='__main__': asyncio.run(main())
