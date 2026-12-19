@@ -23,4 +23,3 @@ class TaskScheduler:
         await self.bot.db.backup(path)
     def stop(self):
         if self.scheduler.running: self.scheduler.shutdown(wait=False)
-
