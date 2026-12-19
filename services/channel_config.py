@@ -14,6 +14,7 @@ CHANNELS = {
     "tasks": "Задания",
 }
 
+
 def parse_channel_id(value: str):
     value = (value or "").strip()
     if not value:

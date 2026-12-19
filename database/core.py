@@ -1,7 +1,14 @@
+from dataclasses import dataclass
 import aiosqlite
 from pathlib import Path
 from config import settings
 from .migrations import migrate
+
+@dataclass(frozen=True)
+class ExecuteResult:
+    rowcount: int
+    lastrowid: int | None
+
 
 class Database:
     def __init__(self, path=None): self.path = path or settings.database_path; self.conn = None
@@ -16,7 +23,10 @@ class Database:
     async def close(self):
         if self.conn: await self.conn.close(); self.conn = None
     async def execute(self, sql, params=()):
-        async with self.conn.execute(sql, params) as cur: await self.conn.commit(); return cur
+        async with self.conn.execute(sql, params) as cur:
+            result = ExecuteResult(cur.rowcount, cur.lastrowid)
+        await self.conn.commit()
+        return result
     async def fetchone(self, sql, params=()):
         async with self.conn.execute(sql, params) as cur: return await cur.fetchone()
     async def fetchall(self, sql, params=()):

@@ -1,7 +1,9 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
+
 from services import permissions
+
 
 class PermissionRegressionTests(unittest.TestCase):
     def setUp(self):
@@ -34,6 +36,7 @@ class PermissionRegressionTests(unittest.TestCase):
         assistant = SimpleNamespace(roles=[SimpleNamespace(id=105)])
         self.assertTrue(permissions.can_assist(assistant))
         self.assertFalse(permissions.is_admin(assistant))
+
 
 if __name__ == "__main__":
     unittest.main()
