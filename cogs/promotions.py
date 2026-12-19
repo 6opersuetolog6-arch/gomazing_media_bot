@@ -12,9 +12,13 @@ class Promotions(commands.Cog):
   if not old: return await i.response.send_message('Профиль участника не найден.',ephemeral=True)
   if old['level']==level: return await i.response.send_message('У участника уже этот уровень.',ephemeral=True)
   old_id=getattr(self.bot.settings,LEVEL_ROLES[old['level']]); new_id=getattr(self.bot.settings,LEVEL_ROLES[level]); old_role=i.guild.get_role(old_id); new_role=i.guild.get_role(new_id)
+  if not new_role:
+   return await i.response.send_message('Роль нового уровня не настроена. Проверьте ROLE_MEDIA_1_ID / ROLE_MEDIA_2_ID / ROLE_MEDIA_3_ID в .env.',ephemeral=True)
+  if not old_role:
+   return await i.response.send_message('Роль текущего уровня не найдена на сервере. База не изменена.',ephemeral=True)
   try:
    if old_role: await user.remove_roles(old_role,reason=reason)
-   if new_role: await user.add_roles(new_role,reason=reason)
+   await user.add_roles(new_role,reason=reason)
   except discord.HTTPException: return await i.response.send_message('Discord не позволил изменить роли. База не обновлена.',ephemeral=True)
   await self.bot.db.execute('UPDATE members SET level=? WHERE user_id=?',(level,str(user.id))); await self.bot.db.execute('INSERT INTO promotions(user_id,old_level,new_level,reason,actor_id,created_at) VALUES(?,?,?,?,?,?)',(str(user.id),old['level'],level,reason,str(i.user.id),now()))
   await self.bot.audit.record('member_demotion' if down else 'member_promotion',i.user.id,user.id,{'from':old['level'],'to':level,'reason':reason}); await i.response.send_message('Уровень изменён.',ephemeral=True)
