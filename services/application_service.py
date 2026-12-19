@@ -10,4 +10,3 @@ class ApplicationService:
         status='approved' if approved else 'rejected'
         cur=await self.bot.db.execute("UPDATE applications SET status=?,closed_at=?,reviewer_id=?,decision_reason=? WHERE number=? AND status='pending'",(status,now(),str(reviewer_id),reason,number))
         return cur.rowcount == 1
-

@@ -8,4 +8,3 @@ def load(data):
 def dt(value):
     try: return datetime.fromisoformat(value).strftime("%d.%m.%Y %H:%M UTC")
     except (TypeError, ValueError): return str(value)
-

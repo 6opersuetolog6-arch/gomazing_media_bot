@@ -16,4 +16,3 @@ def valid_code(value):
     value = clean(value, 32).upper()
     if not re.fullmatch(r"[A-Z0-9_-]{3,32}", value): raise ValueError("Промокод: 3–32 символа, латиница, цифры, _ или -.")
     return value
-

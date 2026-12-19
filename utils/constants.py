@@ -5,4 +5,3 @@ LEVEL_ROLES = {1:"media_1_role_id", 2:"media_2_role_id", 3:"media_3_role_id"}
 CHAPTERS = ["Общие положения", "Обязанности медиа", "Требования к контенту", "Недельные задания", "Правила использования промокодов", "Выплаты и награды", "Система выговоров", "Повышения и понижения", "Правила общения с руководством", "Ответственность участников"]
 def now(): return datetime.now(timezone.utc).isoformat()
 def week_key(): return datetime.now(timezone.utc).strftime("%G-W%V")
-

@@ -1,22 +1,34 @@
 from dataclasses import dataclass
-from pathlib import Path
 import os
 from dotenv import load_dotenv
+
 load_dotenv()
 
 def _int(name: str, default: int = 0) -> int:
-    try: return int(os.getenv(name, str(default)))
-    except (TypeError, ValueError): return default
+    try:
+        return int(os.getenv(name, str(default)).strip() or default)
+    except (TypeError, ValueError):
+        return default
+
+def _role_id(primary: str, legacy: str) -> int:
+    """Prefer the new variable, but let a nonzero legacy value survive template defaults."""
+    return _int(primary) or _int(legacy)
 
 @dataclass(frozen=True)
 class Settings:
-    token: str = os.getenv("DISCORD_TOKEN", "")
+    token: str = os.getenv("DISCORD_TOKEN", "").strip()
     guild_id: int = _int("GUILD_ID")
     log_channel_id: int = _int("LOG_CHANNEL_ID")
-    developer_role_id: int = _int("DEVELOPER_ROLE_ID")
-    admin_role_id: int = _int("ADMIN_ROLE_ID")
-    manager_role_id: int = _int("ROLE_MANAGER_ID")
-    deputy_role_id: int = _int("ROLE_DEPUTY_ID")
+
+    project_developer_role_id: int = _role_id("PROJECT_DEVELOPER_ROLE_ID", "DEVELOPER_ROLE_ID")
+    project_manager_role_id: int = _role_id("PROJECT_MANAGER_ROLE_ID", "ROLE_MANAGER_ID")
+    pr_manager_role_id: int = _role_id("PR_MANAGER_ROLE_ID", "ADMIN_ROLE_ID")
+    deputy_pr_manager_role_id: int = _role_id("DEPUTY_PR_MANAGER_ROLE_ID", "ROLE_DEPUTY_ID")
+
+    developer_role_id: int = _role_id("PROJECT_DEVELOPER_ROLE_ID", "DEVELOPER_ROLE_ID")
+    admin_role_id: int = _role_id("PR_MANAGER_ROLE_ID", "ADMIN_ROLE_ID")
+    manager_role_id: int = _role_id("PROJECT_MANAGER_ROLE_ID", "ROLE_MANAGER_ID")
+    deputy_role_id: int = _role_id("DEPUTY_PR_MANAGER_ROLE_ID", "ROLE_DEPUTY_ID")
     assistant_role_id: int = _int("ROLE_ASSISTANT_ID")
     media_1_role_id: int = _int("ROLE_MEDIA_1_ID")
     media_2_role_id: int = _int("ROLE_MEDIA_2_ID")
@@ -24,13 +36,18 @@ class Settings:
     tiktok_role_id: int = _int("ROLE_TIKTOK_ID")
     youtube_role_id: int = _int("ROLE_YOUTUBE_ID")
     twitch_role_id: int = _int("ROLE_TWITCH_ID")
-    logo_url: str = os.getenv("LOGO_URL", "")
-    timezone: str = os.getenv("TIMEZONE", "Europe/Moscow")
-    database_path: str = os.getenv("DATABASE_PATH", "database/gomazing.sqlite3")
-    backup_dir: str = os.getenv("BACKUP_DIR", "backups")
+    logo_url: str = os.getenv("LOGO_URL", "").strip()
+    timezone: str = os.getenv("TIMEZONE", "Europe/Moscow").strip()
+    database_path: str = os.getenv("DATABASE_PATH", "database/gomazing.sqlite3").strip()
+    backup_dir: str = os.getenv("BACKUP_DIR", "backups").strip()
 
     @property
     def admin_role_ids(self):
-        return (self.developer_role_id, self.admin_role_id, self.manager_role_id, self.deputy_role_id)
+        return tuple(dict.fromkeys(x for x in (
+            self.project_developer_role_id,
+            self.project_manager_role_id,
+            self.pr_manager_role_id,
+            self.deputy_pr_manager_role_id,
+        ) if x))
 
 settings = Settings()

@@ -5,4 +5,3 @@ class NotificationService:
         try:
             user=self.bot.get_user(int(user_id)) or await self.bot.fetch_user(int(user_id)); await user.send(message); return True
         except (discord.HTTPException, discord.NotFound, ValueError): return False
-

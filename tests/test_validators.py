@@ -9,4 +9,3 @@ class ValidatorTests(unittest.TestCase):
   with self.assertRaises(ValueError): valid_code('промо')
  def test_clean(self): self.assertEqual(clean('  hello   world '),'hello world')
 if __name__=='__main__': unittest.main()
-

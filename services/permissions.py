@@ -1,14 +1,20 @@
 from config import settings
 
-def has_any(member, role_ids):
+def _member(subject):
+    """Accept either discord.Member/User or discord.Interaction."""
+    return getattr(subject, "user", subject)
+
+def has_any(subject, role_ids):
+    member = _member(subject)
     ids = {int(x) for x in role_ids if x}
-    return any(r.id in ids for r in getattr(member, "roles", []))
+    return any(getattr(role, "id", None) in ids for role in getattr(member, "roles", ()))
 
-def is_developer(member): return has_any(member, [settings.developer_role_id])
-def is_admin(member): return has_any(member, [settings.developer_role_id, settings.admin_role_id, settings.manager_role_id, settings.deputy_role_id])
-def can_review(member): return is_admin(member)
-def can_manage(member): return is_admin(member)
-def can_assist(member): return is_admin(member) or has_any(member, [settings.assistant_role_id])
-def require_admin(interaction):
-    if not is_admin(interaction.user): raise PermissionError("Недостаточно прав для этого действия.")
-
+def is_admin(subject):
+    return has_any(subject, settings.admin_role_ids)
+def is_developer(subject): return is_admin(subject)
+def can_review(subject): return is_admin(subject)
+def can_manage(subject): return is_admin(subject)
+def can_assist(subject): return is_admin(subject) or has_any(subject, [settings.assistant_role_id])
+def require_admin(subject):
+    if not is_admin(subject):
+        raise PermissionError("Недостаточно прав для этого действия.")
