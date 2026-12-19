@@ -1,3 +1,4 @@
+import sqlite3
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -5,15 +6,23 @@ from services.permissions import can_review
 from utils.constants import now
 from utils.helpers import dump
 from utils.validators import clean
+from services.channel_config import get_channel
 class Salary(commands.Cog):
  def __init__(self,bot): self.bot=bot
  @app_commands.command(name='зп_заявка',description='Подать заявку на недельную награду')
  async def request(self,i,игровой_ник:str,доказательства:str,комментарий:str=''):
   member=await self.bot.db.fetchone('SELECT level FROM members WHERE user_id=? AND active=1',(str(i.user.id),))
   if not member: return await i.response.send_message('Профиль медиа не найден.',ephemeral=True)
-  try: await self.bot.db.execute('INSERT INTO salary_requests(user_id,week_key,game_nick,payload,created_at) VALUES(?,?,?,?,?)',(str(i.user.id),self.bot.week_key(),clean(игровой_ник,64),dump({'proof':clean(доказательства,1500),'comment':комментарий[:1000],'level':member['level']}),now()))
-  except Exception: return await i.response.send_message('Заявка на награду за эту неделю уже подана.',ephemeral=True)
-  await i.response.send_message('Заявка зарегистрирована. Одобрение не означает, что награда уже выдана.',ephemeral=True)
+  try:
+   game_nick=clean(игровой_ник,64); proof=clean(доказательства,1500)
+  except ValueError as exc: return await i.response.send_message(str(exc),ephemeral=True)
+  try: await self.bot.db.execute('INSERT INTO salary_requests(user_id,week_key,game_nick,payload,created_at) VALUES(?,?,?,?,?)',(str(i.user.id),self.bot.week_key(),game_nick,dump({'proof':proof,'comment':комментарий[:1000],'level':member['level']}),now()))
+  except sqlite3.IntegrityError: return await i.response.send_message('Заявка на награду за эту неделю уже подана.',ephemeral=True)
+  channel = await get_channel(self.bot, i.guild, 'salary') if i.guild else None
+  if channel:
+   from services.embed_builder import embed
+   await channel.send(embed=embed('Заявка на выплату', f'Участник: {i.user.mention}\nНик: {игровой_ник[:64]}\nУровень: {member["level"]}\nДоказательства: {доказательства[:900]}\nКомментарий: {комментарий[:500] or "—"}'))
+  await i.response.send_message('Заявка зарегистрирована. Одобрение не означает, что награда уже выдана.' + (f' Канал: {channel.mention}.' if channel else ''),ephemeral=True)
  @app_commands.command(name='зп_решение',description='Одобрить или отклонить заявку на награду')
  async def decision(self,i,номер:int,одобрить:bool,награда:str='',причина:str=''):
   if not can_review(i.user): return await i.response.send_message('Недостаточно прав.',ephemeral=True)
